@@ -1,0 +1,109 @@
+<%- include('partials/header') %>
+<%- include('partials/sidebar', { activeTab: 'voice' }) %>
+
+<main class="app-content">
+    <div class="content-header">
+        <h1><i class="fa-solid fa-headphones"></i> التحكم الصوتي</h1>
+        <p>خلّي البوت (أو أي بوت موسيقى إضافي مضاف) يدخل روم صوتي معيّن ويشغّل موسيقى مباشرة من الداشبورد</p>
+    </div>
+
+    <% if (typeof req !== 'undefined' && req.query && req.query.success) { %>
+        <div class="alert alert-success"><i class="fa-solid fa-circle-check"></i> <%= req.query.success %></div>
+    <% } %>
+    <% if (typeof req !== 'undefined' && req.query && req.query.error) { %>
+        <div class="alert alert-danger"><i class="fa-solid fa-circle-exclamation"></i> <%= req.query.error %></div>
+    <% } %>
+
+    <div class="glass-panel reveal">
+        <div class="section-title"><i class="fa-solid fa-robot"></i> حالة البوتات</div>
+        <div class="replies-list">
+            <% bots.forEach(b => { %>
+                <div class="list-item">
+                    <div class="reply-item-details">
+                        <div class="rid-row">
+                            <span class="text-muted">البوت:</span>
+                            <strong class="text-main" style="margin-right: 8px;"><%= b.tag %> <%= b.isMain ? '(الرئيسي)' : '' %></strong>
+                        </div>
+                        <div class="rid-row">
+                            <span class="text-muted">خادم الموسيقى:</span>
+                            <span class="badge-status <%= b.nodeConnected ? 'bs-active' : 'bs-inactive' %>" style="margin-right: 8px;">
+                                <%= b.nodeConnected ? 'متصل' : 'غير متصل' %>
+                            </span>
+                        </div>
+                        <% if (b.connected) { %>
+                            <div class="rid-row">
+                                <span class="text-muted">الروم:</span>
+                                <strong class="text-main" style="margin-right: 8px;">
+                                    <%= (voiceChannels.get(b.voiceChannelId) || {}).name || b.voiceChannelId %>
+                                </strong>
+                            </div>
+                            <% if (b.currentTrack) { %>
+                                <div class="rid-row"><span class="text-muted">🎵 <%= b.currentTrack.title %> — <%= b.currentTrack.author %></span></div>
+                            <% } %>
+                        <% } %>
+                    </div>
+                    <% if (b.connected) { %>
+                        <form action="/dashboard/<%= guild.id %>/voice/leave" method="POST" style="margin:0;">
+                            <input type="hidden" name="botId" value="<%= b.id %>">
+                            <button type="submit" class="btn btn-danger btn-sm"><i class="fa-solid fa-right-from-bracket"></i> خروج</button>
+                        </form>
+                    <% } %>
+                </div>
+            <% }) %>
+        </div>
+        <% if (bots.length === 1) { %>
+            <p class="text-muted" style="margin-top: 12px; font-size: 0.8rem;">
+                <i class="fa-solid fa-circle-info"></i> تقدر تضيف بوتات موسيقى إضافية من <a href="/dashboard/admin/botsettings" style="color: var(--accent);">إعدادات البوت العامة</a>
+            </p>
+        <% } %>
+    </div>
+
+    <div class="glass-panel reveal" style="animation-delay: 0.1s;">
+        <div class="section-title"><i class="fa-solid fa-door-open"></i> دخول روم صوتي</div>
+        <form action="/dashboard/<%= guild.id %>/voice/join" method="POST" class="settings-form">
+            <% if (bots.length > 1) { %>
+                <div class="form-group">
+                    <label for="botId">اختر البوت</label>
+                    <select id="botId" name="botId" class="glass-input">
+                        <% bots.forEach(b => { %>
+                            <option value="<%= b.id %>"><%= b.tag %> <%= b.isMain ? '(الرئيسي)' : '' %></option>
+                        <% }) %>
+                    </select>
+                </div>
+            <% } else { %>
+                <input type="hidden" name="botId" value="<%= bots[0].id %>">
+            <% } %>
+
+            <div class="form-group">
+                <label for="channelId">الروم الصوتي</label>
+                <select id="channelId" name="channelId" class="glass-input" required>
+                    <option value="">-- اختر روم --</option>
+                    <% voiceChannels.forEach(ch => { %>
+                        <option value="<%= ch.id %>">#<%= ch.name %></option>
+                    <% }) %>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="query">أغنية للتشغيل (اختياري)</label>
+                <input type="text" id="query" name="query" class="glass-input" placeholder="اسم الأغنية أو رابط يوتيوب/ساوند كلاود">
+                <small>سيب الحقل فاضي لو بس تبي البوت يدخل الروم بدون تشغيل شي</small>
+            </div>
+
+            <button type="submit" class="btn btn-primary mt-2">
+                <i class="fa-solid fa-play"></i> دخول
+            </button>
+        </form>
+    </div>
+</main>
+
+<style>
+.replies-list { display: flex; flex-direction: column; gap: 10px; }
+.reply-item-details { display: flex; flex-direction: column; gap: 6px; font-size: 0.875rem; }
+.rid-row { display: flex; align-items: center; }
+.badge-status { font-size: 0.75rem; padding: 2px 10px; border-radius: 20px; font-weight: 600; }
+.bs-active { background: var(--success-bg); color: var(--success); border: 1px solid rgba(74, 222, 128, 0.2); }
+.bs-inactive { background: var(--warning-bg); color: var(--warning); border: 1px solid rgba(251, 191, 36, 0.2); }
+</style>
+
+<%- include('partials/footer') %>

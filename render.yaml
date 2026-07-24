@@ -1,0 +1,38 @@
+# Render Blueprint — يسمح برفع المشروع تلقائيًا على Render
+# راجع: https://render.com/docs/blueprint-spec
+#
+# ملاحظة مهمة: القرص الدائم (persistentDisk) غير متاح على الخطة المجانية بـ Render.
+# بدون قرص دائم، مجلد database/data (اللي فيه كل بيانات البوت) سينمسح مع كل
+# إعادة نشر (deploy) أو إعادة تشغيل. إذا كنت على خطة مدفوعة، فعّل قسم "disk" بالأسفل.
+
+services:
+  - type: web
+    name: last-destination-bot
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: DISCORD_TOKEN
+        sync: false
+      - key: CLIENT_ID
+        sync: false
+      - key: GUILD_ID
+        sync: false
+      - key: CLIENT_SECRET
+        sync: false
+      - key: OWNER_ID
+        sync: false
+      - key: CALLBACK_URL
+        sync: false
+      - key: PORT
+        value: 10000
+      - key: DISABLE_DASHBOARD
+        value: false
+      - key: LAVALINK_NODES
+        sync: false
+    # فعّل هذا القسم فقط إذا كنت على خطة مدفوعة تدعم Persistent Disk
+    # disk:
+    #   name: bot-storage
+    #   mountPath: /opt/render/project/src/database/data
+    #   sizeGB: 1

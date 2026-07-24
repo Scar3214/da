@@ -1,0 +1,353 @@
+<%- include('partials/header') %>
+<%- include('partials/sidebar', { activeTab: 'botsettings' }) %>
+
+<main class="app-content">
+    <div class="content-header">
+        <h1><i class="fa-solid fa-robot"></i> إعدادات البوت</h1>
+        <p>تغيير حالة البوت ونشاطه وإعدادات الإيموجيات لجميع السيرفرات</p>
+    </div>
+
+    <% if (typeof req !== 'undefined' && req.query && req.query.success) { %>
+        <div class="alert alert-success"><i class="fa-solid fa-circle-check"></i> <%= req.query.success %></div>
+    <% } %>
+
+    <form action="/dashboard/admin/botsettings" method="POST">
+
+        <!-- Live Preview -->
+        <div class="glass-panel reveal">
+            <div class="section-title"><i class="fa-solid fa-eye"></i> معاينة مباشرة</div>
+            <div class="bot-preview-card">
+                <div class="bot-preview-avatar">
+                    <img src="<%= bot.displayAvatarURL({ extension: 'png', size: 128 }) %>" alt="Bot Avatar">
+                    <div class="bot-preview-status-ring">
+                        <div id="preview-status" class="bps-indicator bps-<%= settings.status %>"></div>
+                    </div>
+                </div>
+                <div class="bot-preview-info">
+                    <div class="bot-preview-name">
+                        <%= bot.username %>
+                        <span class="bot-tag"><i class="fa-solid fa-check" style="font-size:0.55rem;"></i> APP</span>
+                    </div>
+                    <div class="bot-preview-activity">
+                        <span id="preview-type-text" class="bpa-type"><%= settings.activity_type === 'Playing' ? 'Playing' : (settings.activity_type === 'Listening' ? 'Listening to' : (settings.activity_type === 'Watching' ? 'Watching' : (settings.activity_type === 'Competing' ? 'Competing in' : ''))) %></span>
+                        <strong id="preview-activity-name"><%= settings.activity_name %></strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status & Activity -->
+        <div class="glass-panel reveal">
+            <div class="section-title"><i class="fa-solid fa-circle-dot"></i> الحالة والنشاط</div>
+            <div class="grid-form-2">
+                <div class="form-group">
+                    <label for="status">حالة البوت</label>
+                    <select id="status" name="status" class="glass-input">
+                        <option value="online"    <%= settings.status === 'online'    ? 'selected' : '' %>>🟢 متصل (Online)</option>
+                        <option value="idle"      <%= settings.status === 'idle'      ? 'selected' : '' %>>🌙 خامل (Idle)</option>
+                        <option value="dnd"       <%= settings.status === 'dnd'       ? 'selected' : '' %>>🔴 مشغول (Do Not Disturb)</option>
+                        <option value="invisible" <%= settings.status === 'invisible' ? 'selected' : '' %>>⚫ مخفي (Invisible)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="activity_type">نوع النشاط</label>
+                    <select id="activity_type" name="activity_type" class="glass-input">
+                        <option value="Playing"   <%= settings.activity_type === 'Playing'   ? 'selected' : '' %>>🎮 يلعب (Playing)</option>
+                        <option value="Watching"  <%= settings.activity_type === 'Watching'  ? 'selected' : '' %>>📺 يشاهد (Watching)</option>
+                        <option value="Listening" <%= settings.activity_type === 'Listening' ? 'selected' : '' %>>🎧 يستمع (Listening to)</option>
+                        <option value="Competing" <%= settings.activity_type === 'Competing' ? 'selected' : '' %>>🏆 ينافس (Competing in)</option>
+                        <option value="Custom"    <%= settings.activity_type === 'Custom'    ? 'selected' : '' %>>✏️ مخصص (Custom)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="activity_name">نص النشاط</label>
+                <input type="text" id="activity_name" name="activity_name" class="glass-input"
+                    value="<%= settings.activity_name %>" required placeholder="مثال: أخدم 50 سيرفر">
+            </div>
+        </div>
+
+        <!-- Emoji Color -->
+        <div class="glass-panel reveal">
+            <div class="section-title"><i class="fa-solid fa-palette"></i> لون الإيموجيات</div>
+            <div class="form-group">
+                <label for="emoji_color">ثيم الإيموجيات</label>
+                <select id="emoji_color" name="emoji_color" class="glass-input" onchange="updateEmojiPreview(this.value)">
+                    <option value="blue"   <%= settings.emoji_color === 'blue'   ? 'selected' : '' %>>🔵 الأزرق (افتراضي)</option>
+                    <option value="red"    <%= settings.emoji_color === 'red'    ? 'selected' : '' %>>🔴 الأحمر بريميوم</option>
+                    <option value="green"  <%= settings.emoji_color === 'green'  ? 'selected' : '' %>>🟢 الأخضر بريميوم</option>
+                    <option value="purple" <%= settings.emoji_color === 'purple' ? 'selected' : '' %>>🟣 البنفسجي بريميوم</option>
+                    <option value="gold"   <%= settings.emoji_color === 'gold'   ? 'selected' : '' %>>🟡 الذهبي الملكي</option>
+                    <option value="pink"   <%= settings.emoji_color === 'pink'   ? 'selected' : '' %>>🩷 الوردي الفاخر</option>
+                </select>
+                <div class="emoji-preview-row mt-1">
+                    <span class="text-muted" style="font-size:0.8rem;">معاينة:</span>
+                    <img id="prev_check"  src="/assets/emojis/<%= settings.emoji_color || 'blue' %>/circlecheck.png"  style="width:28px;height:28px;">
+                    <img id="prev_x"      src="/assets/emojis/<%= settings.emoji_color || 'blue' %>/circlex.png"      style="width:28px;height:28px;">
+                    <img id="prev_shield" src="/assets/emojis/<%= settings.emoji_color || 'blue' %>/shieldcheck.png"  style="width:28px;height:28px;">
+                    <img id="prev_lock"   src="/assets/emojis/<%= settings.emoji_color || 'blue' %>/lock.png"         style="width:28px;height:28px;">
+                </div>
+            </div>
+        </div>
+
+        <!-- Broadcast Tokens -->
+        <div class="glass-panel reveal">
+            <div class="section-title"><i class="fa-solid fa-satellite-dish"></i> مساعدو البرودكاست</div>
+            <div class="form-group">
+                <label for="broadcast_tokens">توكنات البوتات المساعدة</label>
+                <textarea id="broadcast_tokens" name="broadcast_tokens" class="glass-input"
+                    rows="5" placeholder="أدخل توكن بوت في كل سطر..."
+                    style="font-family: 'Fira Code', monospace; font-size: 0.82rem; resize: vertical;"><%= Array.isArray(settings.broadcast_tokens) ? settings.broadcast_tokens.join('\n') : '' %></textarea>
+                <small>كل سطر = توكن بوت واحد. يجب أن تكون هذه البوتات موجودة في السيرفر لترسل للأعضاء.</small>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> تطبيق التغييرات</button>
+    </form>
+
+    <% if (typeof req !== 'undefined' && req.query && req.query.error) { %>
+        <div class="alert alert-danger"><i class="fa-solid fa-circle-exclamation"></i> <%= req.query.error %></div>
+    <% } %>
+
+    <div class="glass-panel reveal" style="animation-delay: 0.2s;">
+        <div class="section-title"><i class="fa-solid fa-id-badge"></i> هوية البوت العامة (كل السيرفرات)</div>
+        <p class="text-muted mb-2">تغيير اسم البوت وصورته وبانره — هذه الإعدادات عامة على مستوى حساب البوت وتظهر في كل السيرفرات، وليست خاصة بسيرفر واحد.</p>
+
+        <form id="identityForm" action="/dashboard/admin/botidentity" method="POST">
+            <input type="hidden" id="avatar_data" name="avatar_data">
+            <input type="hidden" id="banner_data" name="banner_data">
+
+            <div class="form-group">
+                <label for="username">اسم البوت</label>
+                <input type="text" id="username" name="username" class="glass-input" maxlength="32" value="<%= bot.username %>">
+                <small>ديسكورد يسمح بعدد محدود من تغييرات الاسم خلال الساعة، فلا تكثر من التغيير</small>
+            </div>
+
+            <div class="grid-form-2 mt-2">
+                <div class="form-group">
+                    <label>صورة البوت (Avatar)</label>
+                    <div class="d-flex align-items-center gap-2">
+                        <img id="avatar_preview" src="<%= bot.displayAvatarURL({ extension: 'png', size: 128 }) %>" alt="avatar" style="width:56px;height:56px;border-radius:50%;object-fit:cover;border:1px solid var(--border);">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('avatar_upload').click()"><i class="fa-solid fa-upload"></i> اختيار صورة</button>
+                        <input type="file" id="avatar_upload" accept="image/*" style="display:none;">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>بانر البوت (Banner)</label>
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('banner_upload').click()"><i class="fa-solid fa-upload"></i> اختيار صورة</button>
+                        <input type="file" id="banner_upload" accept="image/*" style="display:none;">
+                        <span id="banner_status" class="text-muted" style="font-size:0.8rem;"></span>
+                    </div>
+                    <small>ميزة البانر قد لا تكون متاحة لكل حسابات البوتات على ديسكورد</small>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary mt-2"><i class="fa-solid fa-floppy-disk"></i> تحديث هوية البوت</button>
+        </form>
+    </div>
+
+    <div class="glass-panel reveal" style="animation-delay: 0.25s;">
+        <div class="section-title"><i class="fa-solid fa-music"></i> بوتات موسيقى إضافية</div>
+        <p class="text-muted mb-2">
+            أضف توكنات بوتات إضافية (كل وحدة لازم تكون تطبيق بوت حقيقي منفصل من Discord Developer Portal، ومدعوّة لسيرفرك بصلاحيات الاتصال والتحدث بالرومات الصوتية) عشان يقدروا يشغّلوا موسيقى بنفس الوقت مع البوت الرئيسي — كل بوت بروم مختلف أو سيرفر مختلف.
+        </p>
+
+        <form action="/dashboard/admin/musicbots" method="POST" class="settings-form">
+            <div class="form-group">
+                <label for="music_bot_tokens">توكنات بوتات الموسيقى</label>
+                <textarea id="music_bot_tokens" name="music_bot_tokens" class="glass-input"
+                    rows="5" placeholder="أدخل توكن بوت في كل سطر..."
+                    style="font-family: 'Fira Code', monospace; font-size: 0.82rem; resize: vertical;"><%= Array.isArray(musicBotTokens) ? musicBotTokens.join('\n') : '' %></textarea>
+                <small>كل سطر = توكن بوت واحد. لازم تكون هذي البوتات مدعوّة لنفس السيرفر عشان تقدر تدخل رومه الصوتية.</small>
+            </div>
+            <button type="submit" class="btn btn-primary mt-2"><i class="fa-solid fa-floppy-disk"></i> حفظ وتشغيل بوتات الموسيقى</button>
+        </form>
+    </div>
+
+    <div class="glass-panel reveal" style="animation-delay: 0.3s;">
+        <div class="section-title"><i class="fa-solid fa-palette"></i> مظهر الداشبورد</div>
+        <p class="text-muted mb-2">غيّر اللون الأساسي (Accent Color) المستخدم بكل أزرار وروابط الداشبورد</p>
+
+        <form action="/dashboard/admin/dashboardtheme" method="POST" class="settings-form">
+            <div class="form-group">
+                <label for="accent_color">اللون الأساسي</label>
+                <div class="d-flex align-items-center gap-2">
+                    <input type="color" id="accent_color_picker" value="<%= typeof dashboardAccent !== 'undefined' ? dashboardAccent : '#d81e1e' %>" style="width:48px;height:40px;border:1px solid var(--border);border-radius:8px;background:none;cursor:pointer;">
+                    <input type="text" id="accent_color" name="accent_color" class="glass-input" style="max-width:140px;" maxlength="7" value="<%= typeof dashboardAccent !== 'undefined' ? dashboardAccent : '#d81e1e' %>" pattern="^#[0-9A-Fa-f]{6}$">
+                </div>
+                <small>مثال: #d81e1e (أحمر Last Destination) — أو اختار أي لون تحبه</small>
+            </div>
+            <div class="d-flex gap-2 mt-2" style="flex-wrap: wrap;">
+                <button type="button" class="color-swatch" data-color="#d81e1e" style="background:#d81e1e;"></button>
+                <button type="button" class="color-swatch" data-color="#5865F2" style="background:#5865F2;"></button>
+                <button type="button" class="color-swatch" data-color="#57F287" style="background:#57F287;"></button>
+                <button type="button" class="color-swatch" data-color="#FEE75C" style="background:#FEE75C;"></button>
+                <button type="button" class="color-swatch" data-color="#EB459E" style="background:#EB459E;"></button>
+                <button type="button" class="color-swatch" data-color="#FF9F43" style="background:#FF9F43;"></button>
+            </div>
+            <button type="submit" class="btn btn-primary mt-2"><i class="fa-solid fa-floppy-disk"></i> تطبيق اللون</button>
+        </form>
+    </div>
+
+</main>
+
+<style>
+/* Bot Preview Card */
+.bot-preview-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: #111;
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    padding: 16px 20px;
+}
+.bot-preview-avatar {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+}
+.bot-preview-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--border);
+}
+.bot-preview-status-ring {
+    position: absolute;
+    bottom: -2px;
+    right: -2px;
+    width: 22px;
+    height: 22px;
+    background: #111;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.bps-indicator {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+}
+.bps-online    { background: #23a559; }
+.bps-idle      { background: #f0b232; }
+.bps-dnd       { background: #f23f43; }
+.bps-invisible { background: #80848e; }
+
+.bot-preview-info { display: flex; flex-direction: column; gap: 5px; }
+.bot-preview-name {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text-1);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.bot-tag {
+    background: #5865F2;
+    color: #fff;
+    font-size: 0.6rem;
+    font-weight: 700;
+    padding: 2px 5px;
+    border-radius: 3px;
+    letter-spacing: 0.3px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+.bot-preview-activity {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.875rem;
+}
+.bpa-type { color: var(--text-2); }
+
+.emoji-preview-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+}
+</style>
+
+<script>
+/* Emoji Preview */
+function updateEmojiPreview(color) {
+    const base = '/assets/emojis/' + color + '/';
+    document.getElementById('prev_check').src  = base + 'circlecheck.png';
+    document.getElementById('prev_x').src      = base + 'circlex.png';
+    document.getElementById('prev_shield').src = base + 'shieldcheck.png';
+    document.getElementById('prev_lock').src   = base + 'lock.png';
+}
+
+/* Live Preview */
+const statusSelect = document.getElementById('status');
+const typeSelect   = document.getElementById('activity_type');
+const nameInput    = document.getElementById('activity_name');
+const previewStatus   = document.getElementById('preview-status');
+const previewTypeText = document.getElementById('preview-type-text');
+const previewName     = document.getElementById('preview-activity-name');
+
+statusSelect.addEventListener('change', (e) => {
+    previewStatus.className = 'bps-indicator bps-' + e.target.value;
+});
+typeSelect.addEventListener('change', (e) => {
+    const map = { Playing: 'Playing', Listening: 'Listening to', Watching: 'Watching', Competing: 'Competing in', Custom: '' };
+    previewTypeText.textContent = map[e.target.value] || '';
+});
+nameInput.addEventListener('input', (e) => {
+    previewName.textContent = e.target.value;
+});
+
+/* Bot Identity — Avatar / Banner upload */
+function readAsBase64(inputEl, hiddenEl, previewCallback) {
+    inputEl.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            hiddenEl.value = ev.target.result;
+            if (previewCallback) previewCallback(ev.target.result);
+        };
+        reader.readAsDataURL(file);
+    });
+}
+const avatarUpload = document.getElementById('avatar_upload');
+const avatarData = document.getElementById('avatar_data');
+const avatarPreview = document.getElementById('avatar_preview');
+if (avatarUpload) readAsBase64(avatarUpload, avatarData, (url) => { avatarPreview.src = url; });
+
+const bannerUpload = document.getElementById('banner_upload');
+const bannerData = document.getElementById('banner_data');
+const bannerStatus = document.getElementById('banner_status');
+if (bannerUpload) readAsBase64(bannerUpload, bannerData, () => { bannerStatus.textContent = 'تم اختيار صورة البانر'; });
+
+/* Dashboard accent color picker */
+const accentPicker = document.getElementById('accent_color_picker');
+const accentText = document.getElementById('accent_color');
+if (accentPicker && accentText) {
+    accentPicker.addEventListener('input', (e) => { accentText.value = e.target.value; });
+    accentText.addEventListener('input', (e) => {
+        if (/^#[0-9A-Fa-f]{6}$/.test(e.target.value)) accentPicker.value = e.target.value;
+    });
+    document.querySelectorAll('.color-swatch').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const color = btn.getAttribute('data-color');
+            accentPicker.value = color;
+            accentText.value = color;
+        });
+    });
+}
+
+
+</script>
+
+<%- include('partials/footer') %>

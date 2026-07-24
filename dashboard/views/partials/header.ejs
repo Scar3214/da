@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#000000">
+    <title>Last Destination — لوحة التحكم</title>
+    <link rel="icon" type="image/webp" href="/img/logo.webp">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        :root {
+            --accent: <%= typeof dashboardAccent !== 'undefined' ? dashboardAccent : '#d81e1e' %>;
+            --accent-dim: rgba(<%= typeof dashboardAccentRgb !== 'undefined' ? dashboardAccentRgb : '216, 30, 30' %>, 0.12);
+            --accent-glow: rgba(<%= typeof dashboardAccentRgb !== 'undefined' ? dashboardAccentRgb : '216, 30, 30' %>, 0.35);
+            --primary: <%= typeof dashboardAccent !== 'undefined' ? dashboardAccent : '#d81e1e' %>;
+            --primary-glow: rgba(<%= typeof dashboardAccentRgb !== 'undefined' ? dashboardAccentRgb : '216, 30, 30' %>, 0.2);
+        }
+    </style>
+
+</head>
+<body>
+    <!-- Desktop Top Navigation -->
+    <nav class="top-nav">
+        <div class="top-nav-left">
+            <button id="sidebarToggle" class="sidebar-toggle" title="تبديل القائمة">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <a href="/" class="brand">
+                <img src="/img/logo.webp" alt="Last Destination" class="brand-logo">
+                <span>Last Destination</span>
+            </a>
+        </div>
+        <div class="top-nav-right">
+            <button class="nav-icon-btn" title="الإشعارات">
+                <i class="fa-solid fa-bell"></i>
+                <span class="badge"></span>
+            </button>
+            <% if (typeof user !== 'undefined' && user) { %>
+                <a href="/dashboard" class="user-menu">
+                    <img src="https://cdn.discordapp.com/avatars/<%= user.id %>/<%= user.avatar %>.png" alt="Avatar">
+                    <span><%= user.username %></span>
+                </a>
+            <% } else { %>
+                <a href="/auth/login" class="btn btn-primary btn-sm">
+                    <i class="fa-brands fa-discord"></i> تسجيل الدخول
+                </a>
+            <% } %>
+        </div>
+    </nav>
+
+    <!-- Mobile Top Navigation Bar -->
+    <header class="mobile-navbar">
+        <button id="mobileSidebarToggle" class="mobile-menu-btn">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+        <span class="mobile-logo"><img src="/img/logo.webp" alt="Last Destination" class="brand-logo"> Last Destination</span>
+        <div class="mobile-spacer"></div>
+    </header>
+
+    <div class="app-wrapper" id="appWrapper">
